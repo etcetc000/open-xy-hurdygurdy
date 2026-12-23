@@ -1,5 +1,6 @@
 // Two-row header adapted from Open-XY Macro Osc. See LICENSE.header and PROVENANCE.md.
 #pragma once
+#include <opxy/ui/MachineScreen.hpp>
 #include "display.h"
 namespace hurdygurdy { namespace header_rows {
 const unsigned kPages[2][4] = {{0,1,2,3},{4,5,6,7}};
@@ -36,8 +37,8 @@ inline unsigned HalvingQ16(unsigned octaves_q15) {
     const unsigned whole=octaves_q15>>15, eighth=(octaves_q15>>12)&7, fraction=octaves_q15&4095;
     return (table[eighth]-(((table[eighth]-table[eighth+1])*fraction)>>12))>>whole;
 }
-inline void caption(char* out, unsigned capacity, unsigned slot, const opxy::draw::Input& input) {
-    const opxy::i32 value=opxy::draw::clamp(input.slots[slot],0,2147483647);
+inline void caption(char* out, unsigned capacity, unsigned slot, const opxy::SynthScreenInput& input) {
+    const opxy::i32 value=opxy::draw::clamp(input.slots()[slot],0,2147483647);
     if(slot==7) {
         const char* const keys[12]={"c","db","d","eb","e","f","gb","g","ab","a","bb","b"};
         unsigned tonic=((static_cast<unsigned>(value)>>16)*12u)>>15;
@@ -50,16 +51,16 @@ inline opxy::i32 between(opxy::i32 settled, opxy::i32 start, unsigned left) {
   return settled + ((start - settled) * static_cast<opxy::i32>(left >> 6) >> 10);
 }
 
-inline void render(DisplayState& state,const opxy::draw::Input& input,Frame& frame) {
+inline void render(DisplayState& state,const opxy::SynthScreenInput& input,Frame& frame) {
   // The page being edited: page 2 once the first position shows an alternate.
-  const unsigned page = input.shown[0] >= 4 ? 1 : 0;
-  if (state.header_page && state.track == input.track && state.header_page != page + 1 && !input.reduced_motion)
+  const unsigned page = input.shown(0) >= 4 ? 1 : 0;
+  if (state.header_page && state.track == input.track().firmwareIndex() && state.header_page != page + 1 && !input.reducedMotion())
     state.header_since = 0;
   else if (state.header_since < kSettle)
-    state.header_since += opxy::draw::clamp(input.elapsed, 0, kSettle);
-  if (input.reduced_motion || state.header_since > kSettle) state.header_since = kSettle;
+    state.header_since += opxy::draw::clamp(input.elapsed(), 0, kSettle);
+  if (input.reducedMotion() || state.header_since > kSettle) state.header_since = kSettle;
   state.header_page = page + 1;
-  state.track = input.track;
+  state.track = input.track().firmwareIndex();
   const unsigned left = state.header_since >= kSettle ? 0 : HalvingQ16(static_cast<unsigned>(state.header_since) * kOctavesPerQ10);
   // The edited page's row grows from grey and the other's shrinks, each in
   // place, and the bar moves between them. The bright text draws the row the
@@ -68,10 +69,10 @@ inline void render(DisplayState& state,const opxy::draw::Input& input,Frame& fra
   const opxy::i32 edited = kEditedTop[page], was = kGreyTop[page], grey = kGreyTop[other], from = kEditedTop[other];
   for (unsigned i = 0; i < kBarSteps; ++i)
     opxy::draw::place(frame, kBarNode + i, i * kBarStep, between(edited, from, left), opxy::draw::unit, 0,
-                      opxy::draw::keep);
+                      opxy::draw::Paint::keep);
   // The stock header's values too: covered on the device, shown by previews
   // that draw the stock header over the artwork.
-  for (unsigned i = 0; i < 4; ++i) caption(frame.header[i], sizeof(frame.header[i]), input.shown[i], input);
+  for (unsigned i = 0; i < 4; ++i) caption(frame.header[i], sizeof(frame.header[i]), input.shown(i), input);
   for (unsigned row = 0; row < 2; ++row) {
     const bool growing = row == page;
     const opxy::i32 title_y = growing ? between(edited + kTitleY, was + kGreyY, left)

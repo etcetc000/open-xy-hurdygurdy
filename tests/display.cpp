@@ -40,11 +40,11 @@ int main() {
     input.reduced_motion = 1;
     for (unsigned i = 0; i < 8; ++i) input.slots[i] = 1073741824;
     display_reset(state);
-    display(state, input, frame);
+    display(state, opxy::SynthScreenInput{input, false, {}, {}, {}}, frame);
     require(opxy::draw::valid(frame), "Invalid initial frame");
     require(state.next_key == 0 && state.pulse == 0, "Initial display fabricated a note");
     hurdygurdy::Frame previous = frame;
-    display(state, input, frame);
+    display(state, opxy::SynthScreenInput{input, false, {}, {}, {}}, frame);
     require(std::memcmp(&previous, &frame, sizeof(frame)) == 0,
             "Reduced motion rewrites unchanged geometry");
     input.reduced_motion = 0;
@@ -54,8 +54,8 @@ int main() {
         for (unsigned p = 0; p < 8; ++p)
             input.slots[p] = static_cast<opxy::i32>((step * 2654435761u + p * 1664525u) & 0x7fffffffu);
         if (step % 11 == 0) ++input.note_serial;
-        if (step % 37 == 0) ++input.track;
-        display(state, input, frame);
+        if (step % 37 == 0) input.track = (input.track + 1) % 8;
+        display(state, opxy::SynthScreenInput{input, false, {}, {}, {}}, frame);
         require(opxy::draw::valid(frame), "Invalid animated frame");
         for (unsigned p = 0; p < hurdygurdy::Frame::path_count; ++p)
             if (std::memcmp(previous.paths[p].points, frame.paths[p].points, sizeof(frame.paths[p].points)) != 0)
@@ -67,7 +67,7 @@ int main() {
     input.reduced_motion = 1;
     for (unsigned i=0;i<8;++i) input.slots[i]=2147483647;
     for (unsigned i=0;i<4;++i) input.shown[i]=i;
-    display(state,input,frame);
+    display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
     require(std::strcmp(frame.texts[0].chars,"wheel")==0
             && std::strcmp(frame.texts[8].chars,"rosin")==0,
             "Page one labels or case changed");
@@ -79,10 +79,10 @@ int main() {
     for (unsigned i=0;i<4;++i) input.shown[i]=i+4;
     input.reduced_motion=0;
     input.elapsed=17;
-    display(state,input,frame);
+    display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
     require(state.header_since==0,"Page change did not start its transition");
     for(unsigned i=0;i<12;++i) {
-        display(state,input,frame);
+        display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
         require(opxy::draw::valid(frame),"Invalid header transition frame");
     }
     require(std::strcmp(frame.texts[0].chars,"rosin")==0
@@ -93,14 +93,14 @@ int main() {
     require(std::strcmp(frame.texts[7].chars,"b")==0,"Active tonic caption changed");
     input.shown[0]=0;
     input.reduced_motion=1;
-    display(state,input,frame);
+    display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
     require(state.header_since==header_rows::kSettle && frame.nodes[46].y==0,
             "Reduced motion must settle immediately");
     input.reduced_motion=0;
     input.shown[0]=4;
-    display(state,input,frame);
+    display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
     ++input.track;
-    display(state,input,frame);
+    display(state,opxy::SynthScreenInput{input, false, {}, {}, {}},frame);
     require(state.header_since==header_rows::kSettle && frame.nodes[46].y==18*1024,
             "Track change must settle the new page immediately");
     std::puts("Display: bounded strings, lowercase header rows, page transitions and reduced motion passed");

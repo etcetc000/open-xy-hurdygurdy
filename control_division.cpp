@@ -1,6 +1,6 @@
 #include "control_division.h"
 #include "reciprocal_seeds.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 
 namespace hurdygurdy {
 namespace {

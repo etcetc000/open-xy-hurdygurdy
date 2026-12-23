@@ -3,7 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 env:
-  SDK_REF: 7910129d7b390d4161899a5a4e45483ed01431ec
+  SDK_REF: 1fe9daff9555b29ec7919e6f182f4daeb4596e30
 jobs:
   preview-and-tests:
     runs-on: ubuntu-latest

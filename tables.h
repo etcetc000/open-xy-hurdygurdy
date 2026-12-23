@@ -1,5 +1,5 @@
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 
 // Generated constant tables for the Hurdy Gurdy machine. Values are literal
 // so no static constructors run; see README.md for how they were derived.

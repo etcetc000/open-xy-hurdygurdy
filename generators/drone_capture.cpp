@@ -1,7 +1,7 @@
 // Offline source for the comparison wave bank. Not a machine source file.
 #include "strings.cpp"
 #include "string_samples.cpp"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 #include <cstdio>
 
 int main() {
