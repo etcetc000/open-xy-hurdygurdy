@@ -3,7 +3,7 @@
 #include "drone_tone.h"
 #include "chien.h"
 #include "control_division.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 #include "tables.h"
 
 // Hurdy Gurdy: a bowed-string machine.

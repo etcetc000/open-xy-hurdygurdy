@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "hurdygurdy",
   "name": "Hurdy Gurdy",
   "parameters": [
@@ -12,7 +12,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "buzz",
@@ -23,7 +25,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "body",
@@ -34,7 +38,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "unison",
@@ -45,7 +51,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "rosin",
@@ -57,7 +65,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "coup",
@@ -69,7 +79,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 5,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "drone",
@@ -81,7 +93,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 6,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "tonic",
@@ -91,21 +105,59 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "C",
-          "Db",
-          "D",
-          "Eb",
-          "E",
-          "F",
-          "Gb",
-          "G",
-          "Ab",
-          "A",
-          "Bb",
-          "B"
+          {
+            "id": "c",
+            "label": "C"
+          },
+          {
+            "id": "db",
+            "label": "Db"
+          },
+          {
+            "id": "d",
+            "label": "D"
+          },
+          {
+            "id": "eb",
+            "label": "Eb"
+          },
+          {
+            "id": "e",
+            "label": "E"
+          },
+          {
+            "id": "f",
+            "label": "F"
+          },
+          {
+            "id": "gb",
+            "label": "Gb"
+          },
+          {
+            "id": "g",
+            "label": "G"
+          },
+          {
+            "id": "ab",
+            "label": "Ab"
+          },
+          {
+            "id": "a",
+            "label": "A"
+          },
+          {
+            "id": "bb",
+            "label": "Bb"
+          },
+          {
+            "id": "b",
+            "label": "B"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 7,
+      "unit": "none",
+      "caption": "enumLabel"
     }
   ],
   "presets": {
@@ -246,5 +298,63 @@
       "texts": 16
     }
   },
-  "press": "page"
+  "press": "page",
+  "savedOrder": {
+    "parameters": [
+      [
+        "wheel",
+        false,
+        []
+      ],
+      [
+        "buzz",
+        false,
+        []
+      ],
+      [
+        "body",
+        false,
+        []
+      ],
+      [
+        "unison",
+        false,
+        []
+      ],
+      [
+        "rosin",
+        false,
+        []
+      ],
+      [
+        "coup",
+        false,
+        []
+      ],
+      [
+        "drone",
+        false,
+        []
+      ],
+      [
+        "tonic",
+        false,
+        [
+          "c",
+          "db",
+          "d",
+          "eb",
+          "e",
+          "f",
+          "gb",
+          "g",
+          "ab",
+          "a",
+          "bb",
+          "b"
+        ]
+      ]
+    ],
+    "shift": []
+  }
 }

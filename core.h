@@ -1,6 +1,6 @@
 #pragma once
-#include <opxy/audio.hpp>
-#include <opxy/lease_pool.hpp>
+#include <opxy/hardware/AudioFormat.hpp>
+#include <opxy/system/LeasePool.hpp>
 
 namespace hurdygurdy {
 using opxy::i32;

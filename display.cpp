@@ -1,6 +1,6 @@
 #include "display.h"
 #include "header_rows.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 #include "tables.h"
 
 // The Hurdy Gurdy screen: a top view of the instrument in greys. Brighter
@@ -47,11 +47,11 @@ const u32 tonic_flat[12] = { 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0 };
 const opxy::i16 dust[6][2] = { {70, 92}, {106, 100}, {68, 136}, {108, 142}, {72, 114}, {104, 122} };
 
 inline i32 sine(u32 phase) { return hg_sine[(phase >> 8) & 255]; }          // Q10, 65536/turn
-inline i32 control(const opxy::draw::Input& input, u32 slot) {
-    return clamp(input.slots[slot], 0, opxy::q31::maximum);
+inline i32 control(const opxy::SynthScreenInput& input, u32 slot) {
+    return clamp(input.slots()[slot], 0, opxy::q31::maximum);
 }
 inline i32 tenths(i32 value) { return value >> 21; }                         // Q31 -> 0..1023
-inline void at(Frame& frame, u32 node, i32 x, i32 y, u32 shade, Paint paint = fill_and_stroke) {
+inline void at(Frame& frame, u32 node, i32 x, i32 y, u32 shade, Paint paint = opxy::draw::Paint::fill_and_stroke) {
     place(frame, node, x * unit, y * unit, unit, shade, paint);
 }
 
@@ -132,24 +132,24 @@ inline void display_reset(DisplayState& state) {
 
 // Screen work only: no audio state, allocation or clock. Note starts arrive as
 // a serial snapshot; several between frames count as one.
-inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
+inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     for (u32 i = 0; i < opxy::page_controls; ++i) header(frame, i, "");
     const i32 wheel = control(input, 0), buzz = control(input, 1), size = control(input, 2);
     const i32 unison = control(input, 3), rosin = control(input, 4), coup = control(input, 5);
     const i32 drone = control(input, 6);
     u32 tonic = (static_cast<u32>(control(input, 7) >> 16) * 12u) >> 15;
     if (tonic > 11) tonic = 11;
-    const bool still = input.reduced_motion != 0;
-    const i32 elapsed = still ? 0 : clamp(input.elapsed, 0, 102);
-    const bool drone_knob = input.shown[2] == 6;
-    const bool tonic_knob = input.shown[3] == 7;
+    const bool still = input.reducedMotion() != 0;
+    const i32 elapsed = still ? 0 : clamp(input.elapsed(), 0, 102);
+    const bool drone_knob = input.shown(2) == 6;
+    const bool tonic_knob = input.shown(3) == 7;
 
     // ---- Notes, wheel strokes and decays ----
-    if (!state.initialized || state.track != input.track) {
+    if (!state.initialized || state.track != input.track().firmwareIndex()) {
         display_reset(state);
         state.initialized = 1;
         state.activity = 256;
-    } else if (input.note_serial != state.note_serial && !still) {
+    } else if (input.noteSerial() != state.note_serial && !still) {
         state.activity = unit;
         state.key_age[state.next_key & 7] = 0;
         state.next_key = (state.next_key * 5u + 3u) & 7u;   // keys go down in a loose pattern
@@ -159,8 +159,8 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
             state.coup_phase = 0;
         }
     }
-    state.track = input.track;
-    state.note_serial = input.note_serial;
+    state.track = input.track().firmwareIndex();
+    state.note_serial = input.noteSerial();
     state.activity -= (state.activity * elapsed) >> 11;      // halves in about 1.4 s
     if (state.activity < 256) state.activity = 256;
     if (coup > 858993459 && !still) {
@@ -177,23 +177,23 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
 
     // ---- Soundbox: grows with Body, holes glow as notes start ----
     const i32 scale = 963 + (tenths(size) * 123 >> 10);      // Q10 0.94 .. 1.06
-    place(frame, body, 132 * unit, 120 * unit, scale, size > 1073741824 ? body_bright : body_dim, fill_and_stroke);
+    place(frame, body, 132 * unit, 120 * unit, scale, size > 1073741824 ? body_bright : body_dim, opxy::draw::Paint::fill_and_stroke);
     const u32 glow = state.activity > 560 ? hole_glow : hole_dim;
     at(frame, hole_a, 150, 72, glow);
     at(frame, hole_b, 150, 168, glow);
-    at(frame, tailpiece, 0, 0, solid_dark, keep);
-    at(frame, opening, 0, 0, line_mid, keep);
-    at(frame, keybox, 0, 0, line_mid, keep);
-    at(frame, head, 0, 0, line_mid, keep);
-    at(frame, nut, 0, 0, line_light, keep);
+    at(frame, tailpiece, 0, 0, solid_dark, opxy::draw::Paint::keep);
+    at(frame, opening, 0, 0, line_mid, opxy::draw::Paint::keep);
+    at(frame, keybox, 0, 0, line_mid, opxy::draw::Paint::keep);
+    at(frame, head, 0, 0, line_mid, opxy::draw::Paint::keep);
+    at(frame, nut, 0, 0, line_light, opxy::draw::Paint::keep);
 
     // ---- Wheel and crank: speed follows Wheel ----
     const i32 speed = 256 + (tenths(wheel) * 3 >> 1);       // Q10 turns per second, 0.25 .. 1.75
     state.wheel_phase += static_cast<u32>(elapsed * speed) / 16u;
     draw_rim(frame.paths[2], state.wheel_phase * 4u);
-    at(frame, rim, rim_x, rim_y, wheel > 1288490188 ? line_white : line_light, stroke);
+    at(frame, rim, rim_x, rim_y, wheel > 1288490188 ? line_white : line_light, opxy::draw::Paint::stroke);
     const i32 swing = draw_crank(frame.paths[3], state.wheel_phase);
-    at(frame, crank_arm, axle_x, axle_y, line_light, stroke);
+    at(frame, crank_arm, axle_x, axle_y, line_light, opxy::draw::Paint::stroke);
     at(frame, axle, axle_x, axle_y, solid_mid);
     at(frame, handle, axle_x - 16, axle_y + swing, solid_white);
     const u32 specks = static_cast<u32>((tenths(rosin) * 7) >> 10);   // 0..6
@@ -216,7 +216,7 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     const bool hum = d >= 4 && !still;
     for (u32 s = 0; s < 3; ++s) {
         const i32 wobble = hum && ((state.frame + s) & 1) ? 1 : 0;
-        at(frame, bourdon + s, 0, wobble, drone_shade, stroke);
+        at(frame, bourdon + s, 0, wobble, drone_shade, opxy::draw::Paint::stroke);
     }
 
     // ---- Melody string and its unison twin ----
@@ -224,13 +224,13 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     state.kink_phase += static_cast<u32>(elapsed) * kink_rate / 16u;
     const i32 amplitude = ((2 * unit + 4 * state.activity) * (512 + (tenths(wheel) >> 1))) >> 10;
     draw_string(frame.paths[0], state.kink_phase, amplitude);
-    place(frame, melody, string_x * unit, melody_y * unit, 2 * unit, string_white, stroke);
-    at(frame, melody_ends, 0, 0, line_mid, stroke);
+    place(frame, melody, string_x * unit, melody_y * unit, 2 * unit, string_white, opxy::draw::Paint::stroke);
+    at(frame, melody_ends, 0, 0, line_mid, opxy::draw::Paint::stroke);
     if (unison > 21474836) {
         state.twin_offset += static_cast<u32>(elapsed) * static_cast<u32>(tenths(unison) + 40) / 4u;
         draw_string(frame.paths[1], state.kink_phase + state.twin_offset, amplitude);
-        place(frame, twin, string_x * unit, twin_y * unit, 2 * unit, unison > 1073741824 ? string_white : string_grey, stroke);
-        at(frame, twin_ends, 0, 0, line_dark, stroke);
+        place(frame, twin, string_x * unit, twin_y * unit, 2 * unit, unison > 1073741824 ? string_white : string_grey, opxy::draw::Paint::stroke);
+        at(frame, twin_ends, 0, 0, line_dark, opxy::draw::Paint::stroke);
     } else {
         draw_string(frame.paths[1], 0, 0);
         hide(frame, twin);
@@ -247,17 +247,17 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
     const i32 jitter = lift > 300 && !still ? static_cast<i32>(state.frame & 1) * 2 - 1 : 0;
     at(frame, chien, chien_x + jitter, chien_y, b < 4 ? solid_dark : lift > 300 ? solid_white : solid_mid);
     for (u32 i = 0; i < 4; ++i) {
-        if (lift > 400 && !still && ((state.frame + i) & 3) != 0) at(frame, spark_first + i, chien_x, chien_y, line_white, stroke);
+        if (lift > 400 && !still && ((state.frame + i) & 3) != 0) at(frame, spark_first + i, chien_x, chien_y, line_white, opxy::draw::Paint::stroke);
         else hide(frame, spark_first + i);
     }
 
     // ---- Tonic letter: whiter while the orange knob edits it ----
     const u32 letter_shade = tonic_knob ? line_white : drone_knob || d >= 4 ? line_light : line_dark;
     for (u32 k = 0; k < 7; ++k) {
-        if (k == tonic_letter[tonic]) at(frame, letter_first + k, 444, 62, letter_shade, stroke);
+        if (k == tonic_letter[tonic]) at(frame, letter_first + k, 444, 62, letter_shade, opxy::draw::Paint::stroke);
         else hide(frame, letter_first + k);
     }
-    if (tonic_flat[tonic]) at(frame, flat, 466, 50, letter_shade, stroke);
+    if (tonic_flat[tonic]) at(frame, flat, 466, 50, letter_shade, opxy::draw::Paint::stroke);
     else hide(frame, flat);
     header_rows::render(state, input, frame);
 }

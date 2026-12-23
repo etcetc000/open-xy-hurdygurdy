@@ -1,5 +1,5 @@
 #include "chien.h"
-#include <opxy/q31.hpp>
+#include <opxy/math/Q31.hpp>
 
 namespace hurdygurdy {
 namespace chien_detail {
